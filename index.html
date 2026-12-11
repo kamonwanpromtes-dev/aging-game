@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ลองแก่ 5 ด่าน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* layout idea: one stage card, five levels along a track, results table below */
+:root{--bg:#f1f4f3;--card:#ffffff;--ink:#14211f;--mute:#5b6b68;--line:#d5dcda;--accent:#0b6e5f;--accent-ink:#ffffff;--warn:#c2410c;--ok:#15803d;--sans:'Sarabun',system-ui,sans-serif;--disp:'Mitr','Sarabun',sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1816;--card:#18242a;--ink:#e8f0ee;--mute:#9db0ac;--line:#2a3b3a;--accent:#3dc4ad;--accent-ink:#062018;--warn:#fb923c;--ok:#4ade80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1816;--card:#18242a;--ink:#e8f0ee;--mute:#9db0ac;--line:#2a3b3a;--accent:#3dc4ad;--accent-ink:#062018;--warn:#fb923c;--ok:#4ade80;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.6 var(--sans)}
+h1,h2{font-family:var(--disp);font-weight:600;text-wrap:balance;margin:0}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:860px;margin:0 auto;padding:28px 16px 64px;display:flex;flex-direction:column;gap:22px}
+.hero h1{font-size:clamp(30px,6vw,46px);line-height:1.15}
+.hero p{color:var(--mute);margin:10px 0 0;max-width:62ch}
+.mode{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.mode label{display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer}
+.mode input{width:22px;height:22px;accent-color:var(--accent)}
+.mode small{color:var(--mute);flex:1 1 260px}
+</style>
+<main class="wrap">
+<header class="hero">
+<h1>ลองแก่ 5 ด่าน</h1>
+<p>เกมสั้นๆ 5 ด่าน วัดเวลาตอบสนอง ความจำระยะสั้น การมองเห็นตัวเล็ก สมาธิ และความแม่นของมือ แล้วลองเล่นอีกรอบในโหมดจำลองสายตาพร่าและมือสั่น เพื่อให้เห็นว่างานและป้ายในที่ทำงานควรออกแบบอย่างไร ใช้เพื่อการเรียนรู้ ไม่ใช่การวินิจฉัยสุขภาพ</p>
+</header>
+
+<section class="mode" aria-label="โหมดการเล่น">
+<label><input type="checkbox" id="sim"> โหมดจำลองสายตาพร่า + มือสั่น</label>
+<small id="modeNote">ตอนนี้เล่นแบบปกติ ผลจะบันทึกแยกคอลัมน์ "ปกติ"</small>
+</section>
+
+<style>
+.track{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.track button{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 6px;font-weight:600;font-size:15px;line-height:1.3;min-height:64px}
+.track button[aria-current="true"]{border-color:var(--accent);box-shadow:inset 0 -4px 0 var(--accent)}
+.track button .n{display:block;font-family:var(--disp);font-size:20px}
+.track button.done .n::after{content:" ✓";color:var(--ok)}
+@media (max-width:520px){.track{grid-template-columns:repeat(5,1fr);gap:4px}.track button{font-size:12px;padding:8px 2px}}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;min-height:420px;display:flex;flex-direction:column;gap:14px;overflow:hidden;position:relative}
+.stage h2{font-size:26px}
+.stage p{margin:0;color:var(--mute)}
+.arena{flex:1;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;transition:filter .2s}
+.arena.sim{filter:blur(1.4px) contrast(.78) brightness(.97)}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:12px 22px;font-weight:700}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.rbox{width:100%;min-height:240px;border-radius:12px;display:flex;align-items:center;justify-content:center;font:600 28px var(--disp);color:#fff;user-select:none;cursor:pointer;text-align:center;padding:12px}
+.rbox.wait{background:#b42318}.rbox.go{background:#15803d}
+.digits{font:600 64px var(--disp);letter-spacing:.1em;min-height:90px;display:flex;align-items:center}
+.keys{display:grid;grid-template-columns:repeat(3,72px);gap:8px}
+.keys button{height:60px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 24px var(--disp)}
+.entry{font:600 36px var(--disp);letter-spacing:.2em;min-height:50px}
+.eglyph{font:700 var(--s,40px)/1 Arial,sans-serif;color:#767676;display:inline-block;transform:rotate(var(--r,0deg));min-height:60px;min-width:60px;text-align:center}
+.arrows{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:8px;justify-content:center}
+.arrows button{border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:26px}
+.arrows .u{grid-column:2}.arrows .l{grid-column:1;grid-row:2}.arrows .d{grid-column:2;grid-row:2}.arrows .r{grid-column:3;grid-row:2}
+.word{font:700 72px var(--disp);min-height:100px}
+.choices{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:100%;max-width:420px}
+.choices button{padding:14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700}
+.field{position:relative;width:100%;height:320px;border:2px dashed var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
+.dot{position:absolute;width:26px;height:26px;border-radius:50%;background:var(--warn);border:0;padding:0}
+.prog{font-size:15px;color:var(--mute)}
+.msg{font-weight:600}
+</style>
+<nav class="track" id="track" aria-label="ด่านทั้งหมด"></nav>
+<section class="stage" id="stage" aria-live="polite"></section>
+
+<style>
+.res{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.res h2{font-size:24px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:16px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute)}
+td.v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.fine{font-size:15px;color:var(--mute);margin:0}
+.sum{border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:10px;padding:14px 16px;background:var(--bg)}
+.sum .big{font:600 28px var(--disp);line-height:1.25}
+.sum .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:2px 12px;font-size:15px;background:var(--card)}
+details{font-size:15px;color:var(--mute)}
+details summary{cursor:pointer;font-weight:600;color:var(--ink)}
+details li{margin:4px 0}
+</style>
+<section class="res">
+<h2>ผลของคุณ</h2>
+<div id="sum" class="sum"></div>
+<div class="tw"><table>
+<thead><tr><th>ด่าน</th><th>ปกติ</th><th>จำลอง</th><th>ชวนคิดเรื่องการออกแบบงาน</th></tr></thead>
+<tbody id="tbody"></tbody></table></div>
+<div class="row" style="justify-content:flex-start"><button class="btn alt" id="copy">คัดลอกผลเป็นข้อความ</button><button class="btn alt" id="reset">ล้างผลเริ่มใหม่</button></div>
+<p class="fine" id="copyNote"></p>
+<p class="fine">ข้อควรรู้: ผลขึ้นกับอุปกรณ์ (ขนาดหน้าจอ ความหน่วงของเมาส์หรือหน้าจอสัมผัส) อารมณ์ และความเคยชินกับเกม ไม่มีเกณฑ์อ้างอิงตามอายุในเกมนี้ จึงไม่ควรใช้ตัดสินความสามารถของใคร ความสามารถในการทำงานของคนวัยเดียวกันต่างกันมาก โหมดจำลองเป็นเพียงการประมาณหยาบๆ ของสายตาพร่าและมือสั่น</p>
+</section>
+</main>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const store={normal:{},sim:{}};
+let sim=false,cur=0,token=0,jit=null;
+const stage=$('#stage'),track=$('#track');
+
+const tests=[
+ {name:'ตอบสนองไว',run:reaction,think:'สัญญาณเตือนและไฟแจ้งเหตุควรให้เวลาตอบสนองเพียงพอ และไม่ให้งานเสี่ยงต้องอาศัยการตอบสนองเสี้ยววินาที'},
+ {name:'จำตัวเลข',run:memory,think:'ลดขั้นตอนที่ต้องจำ ใช้เช็กลิสต์ติดหน้างาน และหลีกเลี่ยงการขัดจังหวะระหว่างงานหลายขั้นตอน'},
+ {name:'อ่านตัวเล็ก',run:vision,think:'ฉลากและป้ายเตือนควรใหญ่ คอนทราสต์สูง และมีแสงสว่างพอ ไม่พึ่งตัวอักษรเล็กสีจาง'},
+ {name:'สมาธิ',run:stroop,think:'ลดสิ่งรบกวนและข้อมูลที่ขัดแย้งกัน เช่น รหัสสีที่ใช้ร่วมกับข้อความคนละความหมาย'},
+ {name:'มือแม่น',run:dexterity,think:'ปุ่มและด้ามจับควรมีขนาดใหญ่ เว้นระยะกันพลาด และไม่ต้องการความละเอียดของมือเกินจำเป็น'}
+];
+
+function buildTrack(){
+ track.innerHTML='';
+ tests.forEach((t,i)=>{
+  const b=document.createElement('button');
+  b.innerHTML='<span class="n">'+(i+1)+'</span>'+t.name;
+  b.setAttribute('aria-current',i===cur?'true':'false');
+  if(store[sim?'sim':'normal'][i]) b.className='done';
+  b.onclick=()=>go(i);
+  track.appendChild(b);
+ });
+}
+function mode(){return sim?'sim':'normal'}
+function save(i,val,text,x){store[mode()][i]={val,text,x};buildTrack();renderRes();}
+function arena(html){
+ stage.innerHTML='<h2>ด่าน '+(cur+1)+' '+tests[cur].name+'</h2><div class="arena'+(sim?' sim':'')+'" id="arena">'+html+'</div>';
+ startJitter();
+ return $('#arena');
+}
+function startJitter(){
+ clearInterval(jit);
+ if(!sim){return}
+ const a=$('#arena'); if(!a) return;
+ jit=setInterval(()=>{a.style.transform='translate('+((Math.random()-.5)*6).toFixed(1)+'px,'+((Math.random()-.5)*6).toFixed(1)+'px)'},90);
+}
+function go(i){
+ cur=i;token++;buildTrack();
+ tests[i].run(token);
+}
+function finishPanel(a,text,i){
+ const nx=i<tests.length-1;
+ a.innerHTML='<div class="msg">'+text+'</div><div class="row">'+(nx?'<button class="btn" id="nx">ไปด่านถัดไป</button>':'')+'<button class="btn alt" id="again">เล่นด่านนี้อีกครั้ง</button></div>';
+ if(nx)$('#nx').onclick=()=>go(i+1);
+ $('#again').onclick=()=>go(i);
+}
+function intro(i,desc,fn){
+ const a=arena('<p>'+desc+'</p><button class="btn" id="st">เริ่มด่านนี้</button>');
+ $('#st').onclick=fn;return a;
+}
+
+/* 1 reaction */
+function reaction(tk){
+ intro(0,'หน้าจอจะเป็นสีแดง เมื่อเปลี่ยนเป็นสีเขียวให้กดให้เร็วที่สุด เล่น 3 รอบ',async()=>{
+  const a=arena('<div class="prog" id="pg"></div><div class="rbox wait" id="bx"></div>');
+  const bx=$('#bx'),times=[];
+  for(let r=0;r<3;r++){
+   if(tk!==token)return;
+   $('#pg').textContent='รอบที่ '+(r+1)+' จาก 3';
+   const ms=await round(bx);
+   if(tk!==token)return;
+   times.push(ms);
+   bx.className='rbox wait';bx.textContent=Math.round(ms)+' มิลลิวินาที';await sleep(900);
+  }
+  const avg=Math.round(times.reduce((x,y)=>x+y,0)/times.length);
+  save(0,avg,avg+' มิลลิวินาที');
+  finishPanel(a,'เฉลี่ย '+avg+' มิลลิวินาที',0);
+ });
+}
+function round(bx){
+ return new Promise(res=>{
+  bx.className='rbox wait';bx.textContent='รอให้เป็นสีเขียว...';
+  let go=false,t0=0;
+  const to=setTimeout(()=>{go=true;t0=performance.now();bx.className='rbox go';bx.textContent='กดเดี๋ยวนี้!'},1500+Math.random()*2500);
+  bx.onclick=()=>{
+   if(!go){clearTimeout(to);bx.textContent='กดเร็วเกินไป เริ่มรอบนี้ใหม่';bx.onclick=null;setTimeout(()=>res(round(bx)),1000);return}
+   bx.onclick=null;res(performance.now()-t0);
+  };
+ });
+}
+
+/* 2 memory */
+function memory(tk){
+ intro(1,'ตัวเลขจะขึ้นทีละตัว จำแล้วกดตามลำดับเดิม เริ่มที่ 3 ตัว ถ้าถูกจะเพิ่มทีละ 1 ตัว ผิดครบ 2 ครั้งจบด่าน',async()=>{
+  const a=arena('<div class="prog" id="pg"></div><div class="digits" id="dg"></div><div class="entry" id="en"></div><div class="keys" id="ky"></div>');
+  const dg=$('#dg'),en=$('#en'),ky=$('#ky');
+  let len=3,fails=0,best=0;
+  while(fails<2&&len<=12){
+   if(tk!==token)return;
+   $('#pg').textContent='ความยาว '+len+' ตัว | ผิดแล้ว '+fails+' จาก 2 ครั้ง';
+   ky.innerHTML='';en.textContent='';
+   const seq=[];for(let k=0;k<len;k++)seq.push(Math.floor(Math.random()*10));
+   for(const d of seq){if(tk!==token)return;dg.textContent=d;await sleep(750);dg.textContent='';await sleep(250)}
+   dg.textContent='?';
+   const got=await new Promise(res=>{
+    const ans=[];
+    ky.innerHTML='';
+    [1,2,3,4,5,6,7,8,9,'',0,''].forEach(n=>{
+     const b=document.createElement('button');b.textContent=n;if(n==='')b.style.visibility='hidden';
+     b.onclick=()=>{ans.push(n);en.textContent=ans.join(' ');if(ans.length===len)res(ans)};
+     ky.appendChild(b);
+    });
+   });
+   if(tk!==token)return;
+   if(got.join('')===seq.join('')){best=len;len++;en.textContent='ถูก';}
+   else{fails++;en.textContent='ผิด คำตอบคือ '+seq.join(' ');}
+   await sleep(1100);
+  }
+  save(1,best,best?best+' ตัว':'ไม่ถึง 3 ตัว');
+  finishPanel(a,'จำได้สูงสุด '+(best||0)+' ตัว',1);
+ });
+}
+
+/* 3 vision */
+function vision(tk){
+ intro(2,'ตัวอักษร E จะหมุนไปทิศใดทิศหนึ่ง กดลูกศรให้ตรงกับทิศที่ซี่ของ E ชี้ ตัวจะเล็กลงเรื่อยๆ และสีจางลง ควรนั่งห่างจอพอสบายตา',async()=>{
+  const a=arena('<div class="prog" id="pg"></div><div style="min-height:110px;display:flex;align-items:center"><div class="eglyph" id="eg">E</div></div><div class="arrows" id="ar"></div>');
+  const sizes=[56,40,28,20,14,10,7],dirs=[{k:'r',d:0,s:'→'},{k:'d',d:90,s:'↓'},{k:'l',d:180,s:'←'},{k:'u',d:270,s:'↑'}];
+  const ar=$('#ar'),eg=$('#eg');let passed=null,stop=false;
+  for(let si=0;si<sizes.length&&!stop;si++){
+   let ok=0;
+   for(let t=0;t<2;t++){
+    if(tk!==token)return;
+    const dir=dirs[Math.floor(Math.random()*4)];
+    eg.style.setProperty('--s',sizes[si]+'px');eg.style.setProperty('--r',dir.d+'deg');
+    $('#pg').textContent='ขนาดตัวอักษร '+sizes[si]+' พิกเซล';
+    ar.innerHTML='';
+    const pick=await new Promise(res=>{
+     dirs.forEach(x=>{const b=document.createElement('button');b.className=x.k;b.textContent=x.s;b.setAttribute('aria-label','ทิศ '+x.k);b.onclick=()=>res(x.k);ar.appendChild(b)});
+    });
+    if(pick===dir.k)ok++;
+   }
+   if(ok===2)passed=sizes[si];else stop=true;
+  }
+  const txt=passed?('เล็กสุดที่อ่านได้ '+passed+' พิกเซล'):'อ่านขนาด 56 พิกเซลไม่ผ่าน';
+  save(2,passed,passed?passed+' พิกเซล':'ไม่ผ่านขนาดแรก');
+  finishPanel(a,txt,2);
+ });
+}
+
+/* 4 stroop */
+function stroop(tk){
+ intro(3,'ข้อความจะบอกชื่อสีหนึ่ง แต่พิมพ์ด้วยสีอื่น ให้กดปุ่มตามสีของตัวอักษร ไม่ใช่ตามคำที่อ่านได้ มี 10 ข้อ',async()=>{
+  const a=arena('<div class="prog" id="pg"></div><div class="word" id="wd"></div><div class="choices" id="ch"></div>');
+  const C=[{n:'แดง',c:'#d62828'},{n:'เขียว',c:'#1b9a4b'},{n:'น้ำเงิน',c:'#3b6fe0'},{n:'เหลือง',c:'#d99a00'}];
+  const ch=$('#ch'),wd=$('#wd');let errs=0,total=0;
+  for(let q=0;q<10;q++){
+   if(tk!==token)return;
+   const w=C[Math.floor(Math.random()*4)];let ink;do{ink=C[Math.floor(Math.random()*4)]}while(ink===w);
+   wd.textContent=w.n;wd.style.color=ink.c;$('#pg').textContent='ข้อ '+(q+1)+' จาก 10';
+   ch.innerHTML='';
+   const t0=performance.now();
+   const pick=await new Promise(res=>C.forEach(x=>{const b=document.createElement('button');b.textContent=x.n;b.onclick=()=>res(x);ch.appendChild(b)}));
+   total+=performance.now()-t0;if(pick!==ink)errs++;
+  }
+  wd.textContent='';
+  const avg=(total/10/1000).toFixed(2);
+  save(3,avg,avg+' วินาที/ข้อ ผิด '+errs,{errs});
+  finishPanel(a,'เฉลี่ย '+avg+' วินาทีต่อข้อ ผิด '+errs+' ข้อ',3);
+ });
+}
+
+/* 5 dexterity */
+function dexterity(tk){
+ intro(4,'จุดสีส้มขนาดเล็กจะโผล่ทีละจุดในกรอบ กดให้โดนทีละจุด รวม 12 จุด กดพลาดนอกจุดจะนับเป็นพลาด',async()=>{
+  const a=arena('<div class="prog" id="pg"></div><div class="field" id="fd"></div>');
+  const fd=$('#fd');let miss=0;
+  fd.onclick=e=>{if(e.target===fd)miss++};
+  const t0=performance.now();
+  for(let k=0;k<12;k++){
+   if(tk!==token)return;
+   $('#pg').textContent='จุดที่ '+(k+1)+' จาก 12 | พลาด '+miss;
+   fd.innerHTML='';
+   const d=document.createElement('button');d.className='dot';d.setAttribute('aria-label','จุดเป้าหมาย');
+   d.style.left=(Math.random()*(fd.clientWidth-30)+2)+'px';d.style.top=(Math.random()*(fd.clientHeight-30)+2)+'px';
+   fd.appendChild(d);
+   if(sim){const mv=setInterval(()=>{d.style.left=Math.max(0,Math.min(fd.clientWidth-26,d.offsetLeft+(Math.random()-.5)*14))+'px';d.style.top=Math.max(0,Math.min(fd.clientHeight-26,d.offsetTop+(Math.random()-.5)*14))+'px'},70);d.dataset.mv=mv}
+   await new Promise(res=>d.onclick=res);
+   clearInterval(+d.dataset.mv||0);
+  }
+  const sec=((performance.now()-t0)/1000).toFixed(1);
+  fd.innerHTML='';
+  save(4,sec,sec+' วินาที พลาด '+miss,{miss});
+  finishPanel(a,'ใช้เวลา '+sec+' วินาที พลาด '+miss+' ครั้ง',4);
+ });
+}
+
+const LV=['ช้า/ยาก','ปานกลาง','ดี','เด่น'];
+function pts(i,r){
+ if(r.val==null)return 0;const v=+r.val;
+ if(i===0)return v<280?3:v<340?2:v<420?1:0;
+ if(i===1)return v>=7?3:v===6?2:v===5?1:0;
+ if(i===2)return v<=10?3:v<=14?2:v<=20?1:0;
+ if(i===3){const e=v+0.4*r.x.errs;return e<1.1?3:e<1.5?2:e<2?1:0}
+ const e=v+0.5*r.x.miss;return e<12?3:e<16?2:e<22?1:0;
+}
+function bandOf(ratio){return ratio>=.8?'20–34 ปี':ratio>=.6?'35–49 ปี':ratio>=.4?'50–59 ปี':ratio>=.2?'60–69 ปี':'70 ปีขึ้นไป'}
+let realAge='';
+function funTitle(a){return a<=30?'วัยรุ่นไฟแรง':a<=40?'หนุ่มสาวออฟฟิศ':a<=50?'ประสบการณ์เต็มเปี่ยม':a<=60?'ขั้นเซียนประจำโรงงาน':'ผู้อาวุโสใจยังสู้'}
+function cmpText(a){const r=parseInt(realAge,10);if(!r||r<10||r>110)return '';const d=a-r;return d===0?'เท่ากับอายุจริงพอดี':d<0?'เด็กกว่าอายุจริง '+(-d)+' ปี':'แก่กว่าอายุจริง '+d+' ปี (แต่เกมนี้ขำๆ นะ)'}
+function renderSum(){
+ const n=Object.keys(store.normal).map(Number);
+ const el=$('#sum');
+ if(n.length<5){el.innerHTML='<div class="big">เล่นให้ครบ 5 ด่านในโหมดปกติ แล้วจะบอกอายุตามผลเกม</div><p class="fine">เล่นแล้ว '+n.length+' จาก 5 ด่าน</p>'+basis();return}
+ let tot=0;const chips=n.sort().map(i=>{const p=pts(i,store.normal[i]);tot+=p;return '<span class="chip">'+tests[i].name+': '+LV[p]+'</span>'}).join('');
+ const ratio=tot/(3*n.length),age=Math.round(70-ratio*45);
+ el.innerHTML='<div class="big">อายุตามผลเกม ประมาณ '+age+' ปี</div><div class="msg" style="margin-top:2px">'+funTitle(age)+' (ช่วง '+(age<35?'20–34':age<50?'35–49':age<60?'50–59':age<70?'60–69':'70+')+' ปี)</div><label class="fine" style="display:flex;gap:8px;align-items:center;margin-top:8px">อายุจริงของคุณ <input id="ra" type="number" min="10" max="110" inputmode="numeric" value="'+realAge+'" style="width:84px;font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)"></label><div class="msg" id="cmp">'+cmpText(age)+'</div><p class="fine" style="margin:6px 0 0">เล่นขำๆ เพื่อการเรียนรู้ ไม่ใช่อายุสมองหรือผลวินิจฉัย โหมดจำลองไม่ถูกนำมาคิด</p><div class="chips">'+chips+'</div>'+basis();
+ $('#ra').oninput=e=>{realAge=e.target.value;$('#cmp').textContent=cmpText(age)};
+}
+function basis(){return '<details style="margin-top:10px"><summary>เกณฑ์นี้มาจากไหน</summary><ul><li>เกณฑ์ตัดคะแนนแต่ละด่านเป็นค่ากำหนดเองของผู้จัดทำเกม เพื่อแบ่งเป็น 4 ระดับ (เด่น ดี ปานกลาง ช้า/ยาก) แล้วเฉลี่ยเป็นช่วงอายุกว้างๆ ยังไม่ผ่านการสอบเทียบกับประชากรจริง และไม่ใช่ข้อมูลอ้างอิงตามอายุของเกมนี้โดยเฉพาะ</li><li>ทิศทางที่ใช้อิงงานวิจัย: เวลาตอบสนองอย่างง่ายยาวขึ้นราว 0.55 มิลลิวินาทีต่อปี (Woods และคณะ 2015, ผู้ใหญ่ 1,469 คน อายุ 18–65 ปี) และเวลาตอบสนองแบบเลือกยาวขึ้นราว 2.0–3.4 มิลลิวินาทีต่อปี; ความจำตัวเลข การอ่านตัวเล็ก และผลต่างของ Stroop ลดลงตามอายุเฉลี่ย แต่คนวัยเดียวกันต่างกันมาก</li><li>ค่าจริงของเกมในเบราว์เซอร์ถูกบวกด้วยความหน่วงของเมาส์ จอ และอินเทอร์เน็ต ขนาดตัวอักษรขึ้นกับขนาดและความละเอียดจอ</li></ul></details>'}
+function renderRes(){
+ renderSum();
+ $('#tbody').innerHTML=tests.map((t,i)=>{
+  const n=store.normal[i],s=store.sim[i];
+  return '<tr><td><b>'+(i+1)+'. '+t.name+'</b></td><td class="v">'+(n?n.text:'-')+'</td><td class="v">'+(s?s.text:'-')+'</td><td>'+t.think+'</td></tr>';
+ }).join('');
+}
+$('#sim').onchange=e=>{
+ sim=e.target.checked;
+ $('#modeNote').textContent=sim?'โหมดจำลองเปิดอยู่ ภาพจะพร่าและสั่นเล็กน้อย ผลจะบันทึกในคอลัมน์ "จำลอง" ลองเล่นด่านเดิมซ้ำเพื่อเทียบ':'ตอนนี้เล่นแบบปกติ ผลจะบันทึกแยกคอลัมน์ "ปกติ"';
+ go(cur);
+};
+$('#reset').onclick=()=>{store.normal={};store.sim={};token++;cur=0;buildTrack();renderRes();go(0)};
+$('#copy').onclick=async()=>{
+ const lines=['ผลเกมลองแก่ 5 ด่าน'];
+ tests.forEach((t,i)=>lines.push((i+1)+'. '+t.name+' | ปกติ: '+(store.normal[i]?store.normal[i].text:'-')+' | จำลอง: '+(store.sim[i]?store.sim[i].text:'-')));
+ try{await navigator.clipboard.writeText(lines.join('\n'));$('#copyNote').textContent='คัดลอกแล้ว'}
+ catch(e){$('#copyNote').textContent='คัดลอกอัตโนมัติไม่ได้ ให้ลากคลุมตารางผลแล้วคัดลอกเอง'}
+};
+buildTrack();renderRes();go(0);
+})();
+</script>
+</body>
+</html>
